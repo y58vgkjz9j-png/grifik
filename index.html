@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>График смен — горнолыжный клуб</title>
+<style>
+  :root {
+    --a:#2563eb; --a-bg:#dbeafe; --a-border:#93c5fd;
+    --b:#16a34a; --b-bg:#dcfce7; --b-border:#86efac;
+    --bg:#f8fafc; --line:#e2e8f0; --today:#f59e0b; --holiday:#dc2626;
+  }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         margin:0; padding:16px; background:var(--bg); color:#0f172a; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  .sub { color:#64748b; font-size:.85rem; margin-bottom:12px; }
+
+  .today-banner {
+    background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;
+    padding:10px 14px; border-radius:10px; margin-bottom:14px;
+    font-size:.95rem; display:flex; justify-content:space-between;
+    align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .today-banner strong { font-size:1.05rem; }
+
+  button { padding:8px 14px; border:1px solid var(--line); background:#fff;
+           border-radius:8px; cursor:pointer; font-size:.9rem; }
+  button:hover { background:#f1f5f9; }
+  button.primary { background:var(--a); color:#fff; border-color:var(--a); }
+
+  .badge-today {
+    background:var(--today); color:#fff; font-size:.68rem; font-weight:700;
+    padding:2px 8px; border-radius:999px; letter-spacing:.03em;
+    text-transform:uppercase;
+  }
+  .badge-holiday {
+    background:var(--holiday); color:#fff; font-size:.68rem; font-weight:700;
+    padding:2px 8px; border-radius:999px; letter-spacing:.03em;
+    text-transform:uppercase;
+  }
+
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--line); }
+  th { color:#475569; font-weight:600; font-size:.75rem; text-transform:uppercase;
+       background:#f8fafc; }
+  tr.row-a td { background:var(--a-bg); }
+  tr.row-b td { background:var(--b-bg); }
+  tr.row-a td.who { color:var(--a); font-weight:700; }
+  tr.row-b td.who { color:var(--b); font-weight:700; }
+  td.time { font-variant-numeric: tabular-nums; white-space:nowrap; }
+  td.len { color:#475569; white-space:nowrap; }
+
+  .sum { font-size:.8rem; color:#475569; margin-top:6px; }
+  .ok { color:#16a34a; } .bad { color:#dc2626; }
+
+  .summary { margin-bottom:20px; }
+  .summary h2 { font-size:1.05rem; margin:0 0 8px; }
+  .summary-grid {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+    gap:12px;
+  }
+  .sum-card {
+    background:#fff; border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px;
+  }
+  .sum-card h3 { font-size:.9rem; margin:0 0 6px; color:#334155; }
+  .sum-card .hours { font-size:.8rem; color:#64748b; margin-bottom:8px; }
+  .sum-card table { font-size:.78rem; }
+  .sum-card th, .sum-card td { padding:4px 6px; }
+
+  .date-lookup {
+    background:#fff; border:1px solid var(--line); border-radius:12px;
+    padding:14px; margin-bottom:20px;
+  }
+  .date-lookup h2 { font-size:1.05rem; margin:0 0 10px; }
+  .lookup-controls {
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    margin-bottom:12px;
+  }
+  .lookup-controls label { font-size:.9rem; color:#475569;
+    display:flex; align-items:center; gap:6px; }
+  .lookup-controls input[type="date"] {
+    font-size:.95rem; padding:6px 10px; border:1px solid var(--line);
+    border-radius:8px; background:#fff;
+  }
+
+  .week-block h2 { font-size:1.05rem; margin:0 0 10px; }
+
+  .week-day {
+    background:#fff; border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px; margin-bottom:12px;
+  }
+  .week-day.is-today {
+    border:2px solid var(--today);
+    box-shadow:0 0 0 3px #fef3c7;
+    padding:11px 13px;
+  }
+  .week-day.is-holiday { background:#fef2f2; }
+  .week-day > h3 {
+    font-size:.95rem; margin:0 0 10px;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .week-day > h3 .date-label { color:#64748b; font-weight:400; font-size:.85rem; }
+  .week-day .roads {
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+    gap:10px;
+  }
+  .road-col {
+    border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+    background:#fafbfc;
+  }
+  .road-col h4 { font-size:.82rem; margin:0 0 4px; color:#334155; }
+  .road-col .hours { font-size:.75rem; color:#64748b; margin-bottom:6px; }
+  .road-col table { font-size:.75rem; }
+  .road-col th, .road-col td { padding:3px 5px; }
+  .road-col .meta-note {
+    font-size:.72rem; color:#b91c1c; margin-bottom:4px;
+  }
+
+  @media print {
+    .today-banner, .lookup-controls { display:none; }
+    body { background:#fff; padding:0; }
+    .week-day, .sum-card { break-inside:avoid; border:1px solid #ccc; }
+    .week-day.is-today { box-shadow:none; }
+    tr.row-a td, tr.row-b td { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+
+<h1>График смен — горнолыжный клуб</h1>
+<div class="sub">Пара: Первая смена и Вторая смена. Один работает — второй отдыхает. Крайние куски — самые длинные.</div>
+
+<div class="today-banner" id="todayBanner"></div>
+
+<!-- 1. Сегодня по всем дорогам -->
+<div class="summary" id="summary"></div>
+
+<!-- 2. График на выбранную дату — три карточки -->
+<div class="date-lookup">
+  <h2>График на выбранную дату (для журналов)</h2>
+  <div class="lookup-controls">
+    <label>Дата: <input type="date" id="lookupDate"></label>
+    <button class="primary" onclick="renderLookup()">Показать</button>
+  </div>
+  <div id="lookupOut"></div>
+</div>
+
+<!-- 3. Расписание на ближайшую неделю — все три дороги -->
+<div class="week-block">
+  <h2>Расписание на ближайшую неделю (все канатные дороги)</h2>
+  <div id="weekOut"></div>
+</div>
+
+<script>
+const WEEKDAY_HOURS_BASE = {
+  0: { open: 8*60,  close: 23*60 },
+  1: { open: 14*60, close: 23*60 },
+  2: { open: 11*60, close: 23*60 },
+  3: { open: 11*60, close: 23*60 },
+  4: { open: 11*60, close: 23*60 },
+  5: { open: 11*60, close: 24*60 },
+  6: { open: 8*60,  close: 24*60 },
+};
+
+const GROUPS = {
+  g1: {
+    name: "Звезда + Боровская",
+    short: "Звезда/Боровская",
+    weekday: WEEKDAY_HOURS_BASE,
+    openShiftWeekend: 0,
+    closeOverride: null,
+    holidayHours: {
+      "2026-12-31": { open: 8*60,  close: 16*60, label: "31 декабря" },
+      "2027-01-01": { open: 14*60, close: 23*60, label: "1 января" },
+    },
+    newYear: { from:"2027-01-02", to:"2027-01-08",
+               open: 8*60, close: 23*60,
+               label:"Новогодние каникулы — как воскресенье" },
+  },
+  g2: {
+    name: "Учебная + Лесная",
+    short: "Учебная/Лесная",
+    weekday: WEEKDAY_HOURS_BASE,
+    openShiftWeekend: 60,
+    closeOverride: null,
+    holidayHours: {
+      "2026-12-31": { open: 9*60,  close: 16*60, label: "31 декабря" },
+      "2027-01-01": { open: 14*60, close: 23*60, label: "1 января" },
+    },
+    newYear: { from:"2027-01-02", to:"2027-01-08",
+               open: 9*60, close: 23*60,
+               label:"Новогодние каникулы — открытие 09:00" },
+  },
+  g3: {
+    name: "Инструкторская",
+    short: "Инструкторская",
+    weekday: WEEKDAY_HOURS_BASE,
+    openShiftWeekend: 60,
+    closeOverride: 22*60,
+    holidayHours: {
+      "2026-12-31": { open: 9*60,  close: 16*60, label: "31 декабря" },
+      "2027-01-01": { open: 14*60, close: 22*60, label: "1 января" },
+    },
+    newYear: { from:"2027-01-02", to:"2027-01-08",
+               open: 9*60, close: 22*60,
+               label:"Новогодние каникулы — 09:00–22:00" },
+  },
+};
+
+const WEEKDAYS_TITLE = ["Воскресенье","Понедельник","Вторник","Среда",
+                        "Четверг","Пятница","Суббота"];
+const WEEKDAYS_LOWER = WEEKDAYS_TITLE.map(s => s.toLowerCase());
+const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня",
+                    "июля","августа","сентября","октября","ноября","декабря"];
+const LABEL = { A: "Первая", B: "Вторая" };
+
+const pad = n => String(n).padStart(2,"0");
+const fmt = m => { m = ((m%1440)+1440)%1440;
+  return pad(Math.floor(m/60)) + ":" + pad(m%60); };
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+
+function getDayConfig(group, date) {
+  const g = GROUPS[group];
+  const key = dateKey(date);
+  if (g.holidayHours[key]) {
+    const h = g.holidayHours[key];
+    return { open:h.open, close:h.close, isHoliday:true, holidayLabel:h.label };
+  }
+  const from = parseKey(g.newYear.from), to = parseKey(g.newYear.to);
+  if (date >= from && date <= to) {
+    return { open:g.newYear.open, close:g.newYear.close,
+             isHoliday:true, holidayLabel:g.newYear.label };
+  }
+  const wd = date.getDay();
+  const base = g.weekday[wd];
+  let open = base.open, close = base.close;
+  if ((wd === 0 || wd === 6) && g.openShiftWeekend) open += g.openShiftWeekend;
+  if (g.closeOverride !== null) close = Math.min(close, g.closeOverride);
+  return { open, close, isHoliday:false, holidayLabel:null };
+}
+
+function upcomingDays(count = 7) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const res = [];
+  for (let i=0; i<count; i++) {
+    const d = new Date(today); d.setDate(d.getDate()+i);
+    res.push({ date: d, isToday: i === 0 });
+  }
+  return res;
+}
+
+function todayLabel() {
+  const d = new Date();
+  return `${WEEKDAYS_LOWER[d.getDay()]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()} г.`;
+}
+
+function pickCombination(sum, allowed) {
+  const sorted = [...allowed].sort((a,b)=>b-a);
+  const dp = Array(sum+1).fill(null); dp[0] = [];
+  for (let s=1; s<=sum; s++)
+    for (const c of sorted)
+      if (s-c >= 0 && dp[s-c] !== null) { dp[s]=[...dp[s-c], c]; break; }
+  return dp[sum] || null;
+}
+
+function planDay(day, startWithB) {
+  const start = day.open - 30, end = day.close + 30;
+  const total = end - start, half = total / 2;
+  if (half <= 0) return null;
+  const allowed = [180, 150, 120];
+  const sorted = [...allowed].sort((a,b)=>b-a);
+  for (const first of sorted) {
+    if (first > half) continue;
+    const restComb = pickCombination(half - first, allowed);
+    if (!restComb) continue;
+    const aParts = [first, ...restComb];
+    const bParts = [...restComb.slice().reverse(), first];
+    const seq = [];
+    let t = start, ai = 0, bi = 0, turnA = !startWithB, ok = true;
+    while (t < end) {
+      let who, len;
+      if (turnA) { len = aParts[ai++]; who="A"; }
+      else       { len = bParts[bi++]; who="B"; }
+      if (!len || t + len > end) { ok=false; break; }
+      seq.push({ who, start:t, end:t+len, len });
+      t += len; turnA = !turnA;
+    }
+    if (!ok || t !== end) continue;
+    let sumA=0, sumB=0;
+    for (const s of seq) { if (s.who==="A") sumA+=s.len; else sumB+=s.len; }
+    if (sumA !== half || sumB !== half) continue;
+    return { seq, total, half, ok:true };
+  }
+  return null;
+}
+
+// Карточка дороги на дату (используется в блоках «Сегодня» и «На дату»)
+function buildRoadCard(groupKey, date) {
+  const g = GROUPS[groupKey];
+  const cfg = getDayConfig(groupKey, date);
+  const plan = planDay({ open:cfg.open, close:cfg.close }, false);
+  const start = cfg.open - 30, end = cfg.close + 30;
+
+  const card = document.createElement("div");
+  card.className = "sum-card";
+
+  const holidayBadge = cfg.isHoliday
+    ? ` <span class="badge-holiday">Праздник</span>` : "";
+
+  card.innerHTML = `<h3>${g.name}${holidayBadge}</h3>
+    <div class="hours">${fmt(start)}–${fmt(end)} · всего ${((end-start)/60).toFixed(1)} ч</div>`;
+
+  if (cfg.holidayLabel) {
+    const hl = document.createElement("div");
+    hl.style.fontSize = ".78rem";
+    hl.style.color = "#b91c1c";
+    hl.style.marginBottom = "6px";
+    hl.textContent = cfg.holidayLabel;
+    card.appendChild(hl);
+  }
+
+  if (!plan) {
+    const p = document.createElement("div");
+    p.className = "bad"; p.textContent = "Ошибка раскладки";
+    card.appendChild(p);
+    return card;
+  }
+
+  const t = document.createElement("table");
+  t.innerHTML = `<thead><tr><th>Время</th><th>Смена</th></tr></thead>`;
+  const tb = document.createElement("tbody");
+  for (const s of plan.seq) {
+    const tr = document.createElement("tr");
+    tr.className = s.who==="A"?"row-a":"row-b";
+    tr.innerHTML = `<td>${fmt(s.start)}–${fmt(s.end)}</td>
+                    <td class="who">${s.who==="A"?"Первая":"Вторая"}</td>`;
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  card.appendChild(t);
+  return card;
+}
+
+// ============ Блок «Сегодня по всем дорогам» ============
+function renderSummary() {
+  const wrap = document.getElementById("summary");
+  wrap.innerHTML = `<h2>Сегодня по всем канатным дорогам</h2>
+                    <div class="summary-grid" id="summaryGrid"></div>`;
+  const grid = document.getElementById("summaryGrid");
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (const key of ["g1","g2","g3"]) {
+    grid.appendChild(buildRoadCard(key, today));
+  }
+}
+
+// ============ Блок «График на выбранную дату» ============
+function renderLookup() {
+  const dateStr = document.getElementById("lookupDate").value;
+  const out = document.getElementById("lookupOut");
+  out.innerHTML = "";
+
+  if (!dateStr) {
+    out.innerHTML = `<div class="bad">Выберите дату.</div>`;
+    return;
+  }
+
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m-1, d);
+  const dayName = WEEKDAYS_TITLE[date.getDay()];
+  const dateLabel = `${date.getDate()} ${MONTHS_GEN[date.getMonth()]} ${date.getFullYear()}`;
+
+  const title = document.createElement("div");
+  title.style.fontSize = ".95rem";
+  title.style.marginBottom = "10px";
+  title.style.color = "#334155";
+  title.innerHTML = `<strong>${dayName}, ${dateLabel}</strong>`;
+  out.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "summary-grid";
+  for (const key of ["g1","g2","g3"]) {
+    grid.appendChild(buildRoadCard(key, date));
+  }
+  out.appendChild(grid);
+}
+
+// ============ Блок «Расписание на ближайшую неделю» ============
+function renderWeek() {
+  const wrap = document.getElementById("weekOut");
+  wrap.innerHTML = "";
+  const days = upcomingDays(7);
+
+  for (const { date, isToday } of days) {
+    const dayName = WEEKDAYS_TITLE[date.getDay()];
+    const dateLabel = `${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
+
+    // Праздник — если хотя бы одна дорога в этот день праздничная
+    const holidayLabels = new Set();
+    for (const key of ["g1","g2","g3"]) {
+      const c = getDayConfig(key, date);
+      if (c.isHoliday && c.holidayLabel) holidayLabels.add(c.holidayLabel);
+    }
+    const isHoliday = holidayLabels.size > 0;
+
+    const dayDiv = document.createElement("div");
+    dayDiv.className = "week-day"
+      + (isToday ? " is-today" : "")
+      + (isHoliday ? " is-holiday" : "");
+
+    const h3 = document.createElement("h3");
+    let html = `${dayName} <span class="date-label">${dateLabel}</span>`;
+    if (isToday) html += ` <span class="badge-today">Сегодня</span>`;
+    if (isHoliday) html += ` <span class="badge-holiday">Праздник</span>`;
+    h3.innerHTML = html;
+    dayDiv.appendChild(h3);
+
+    const roads = document.createElement("div");
+    roads.className = "roads";
+
+    for (const key of ["g1","g2","g3"]) {
+      const g = GROUPS[key];
+      const cfg = getDayConfig(key, date);
+      const plan = planDay({ open:cfg.open, close:cfg.close }, false);
+      const start = cfg.open - 30, end = cfg.close + 30;
+
+      const col = document.createElement("div");
+      col.className = "road-col";
+
+      let colHtml = `<h4>${g.short}</h4>
+        <div class="hours">${fmt(start)}–${fmt(end)}</div>`;
+      if (cfg.holidayLabel) {
+        colHtml += `<div class="meta-note">${cfg.holidayLabel}</div>`;
+      }
+      col.innerHTML = colHtml;
+
+      if (!plan) {
+        const p = document.createElement("div");
+        p.className = "bad"; p.textContent = "Ошибка";
+        col.appendChild(p);
+      } else {
+        const t = document.createElement("table");
+        t.innerHTML = `<thead><tr><th>Время</th><th>Смена</th></tr></thead>`;
+        const tb = document.createElement("tbody");
+        for (const s of plan.seq) {
+          const tr = document.createElement("tr");
+          tr.className = s.who==="A"?"row-a":"row-b";
+          tr.innerHTML = `<td>${fmt(s.start)}–${fmt(s.end)}</td>
+                          <td class="who">${s.who==="A"?"Первая":"Вторая"}</td>`;
+          tb.appendChild(tr);
+        }
+        t.appendChild(tb);
+        col.appendChild(t);
+      }
+      roads.appendChild(col);
+    }
+
+    dayDiv.appendChild(roads);
+    wrap.appendChild(dayDiv);
+  }
+}
+
+// ============ Общий запуск ============
+function renderAll() {
+  document.getElementById("todayBanner").innerHTML =
+    `<span>Сегодня: <strong>${todayLabel()}</strong></span>
+     <span style="font-size:.8rem;opacity:.8;">Все канатные дороги</span>`;
+  renderSummary();
+  renderLookup();
+  renderWeek();
+}
+
+renderAll();
+
+window.addEventListener("focus", () => {
+  // Пересчитываем «сегодня» и неделю, если дата сменилась
+  const cur = document.querySelector(".week-day.is-today");
+  if (!cur) renderAll();
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const t = new Date();
+  document.getElementById("lookupDate").value =
+    `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+  renderLookup();
+});
+</script>
+</body>
+</html>
